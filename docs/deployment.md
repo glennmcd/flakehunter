@@ -422,10 +422,16 @@ the commit is just not shown. The version is set by release-please, not by hand:
 
 ## Custom domain
 
-The dashboard is served on `flakehunter.g26work.com`. The stack creates that Amplify domain association from
+The dashboard is served on `flakehunter.gceaventures.com`. The stack creates that Amplify domain association from
 `customDomain` in `infra/cdk.json`'s context. It is in `cdk.json`, not a `-c` flag, because a deploy without it
-deletes the association. `g26work.com` and `www` belong to the project page
+deletes the association. `gceaventures.com` and `www` belong to the project page
 ([glennmcd/g26work-site](https://github.com/glennmcd/g26work-site)), a separate Amplify app in the same project.
+
+**The move to gceaventures.com (2026-11).** The app moves from the g26work project to g26work2, where the
+`gceaventures.com` hosted zone lives, so Amplify writes the certificate and DNS records itself. Deploy only after that
+zone exists and the domain's name servers point at it, or the domain association times out waiting for its CNAME
+records. The old `flakehunter.g26work.com` address becomes a 301 redirect to the new one.
+The sections below still describe the earlier g26work.com setup and are kept for reference.
 
 **The cutover from the shared domain (one-off, kept for reference).** The dashboard used to serve `g26work.com`,
 `www.g26work.com` and `flakehunter.g26work.com`. An Amplify domain belongs to one app, and the domain name cannot

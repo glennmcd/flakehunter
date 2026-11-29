@@ -540,11 +540,11 @@ describe("WebStack custom domain", () => {
 });
 
 describe("cdk.json custom domain", () => {
-  // g26work.com and www belong to the g26work-site app; the dashboard has its own subdomain as a separate association
+  // gceaventures.com and www belong to the g26work-site app; the dashboard has its own subdomain as a separate association
   // (docs/deployment.md, "Custom domain").
-  it("is flakehunter.g26work.com alone, served at its own root", () => {
+  it("is flakehunter.gceaventures.com alone, served at its own root", () => {
     const context = JSON.parse(readFileSync(path.join(infraRoot, "cdk.json"), "utf8")).context;
-    expect(context.customDomain).toEqual({ domainName: "flakehunter.g26work.com", subDomains: [""] });
+    expect(context.customDomain).toEqual({ domainName: "flakehunter.gceaventures.com", subDomains: [""] });
   });
 });
 
