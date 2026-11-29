@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { type ApiStackProps, DEFAULT_THROTTLE, SECRET_NAMES } from "../lib/api-stack.js";
-import { ENV_SAFE_SECRET_PATTERN, SITE_PASSWORD_PATTERN } from "../lib/web-stack.js";
+import { domainHosts, ENV_SAFE_SECRET_PATTERN, legacyRedirects, SITE_PASSWORD_PATTERN } from "../lib/web-stack.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const infraRoot = path.join(here, "..");
@@ -37,6 +37,19 @@ const SCENARIOS: Record<string, { stack: string; props: object }> = {
   badDomainNoSubDomains: web({ customDomain: { domainName: "example.com", subDomains: [] } }),
   badDomainPrefix: web({ customDomain: { domainName: "example.com", subDomains: ["-www"] } }),
   badDomainDuplicate: web({ customDomain: { domainName: "example.com", subDomains: ["www", "www"] } }),
+  webLegacy: web({
+    customDomain: { domainName: "app.example.com", subDomains: [""] },
+    legacyDomain: { domainName: "old.example", subDomains: ["", "www"] },
+  }),
+  badLegacyNoCustom: web({ legacyDomain: { domainName: "old.example", subDomains: [""] } }),
+  badLegacyName: web({
+    customDomain: { domainName: "app.example.com", subDomains: [""] },
+    legacyDomain: { domainName: "Old.example", subDomains: [""] },
+  }),
+  badLegacySame: web({
+    customDomain: { domainName: "app.example.com", subDomains: [""] },
+    legacyDomain: { domainName: "app.example.com", subDomains: ["www"] },
+  }),
 };
 
 interface Scenario {
@@ -539,12 +552,63 @@ describe("WebStack custom domain", () => {
   });
 });
 
+describe("WebStack legacy domain", () => {
+  const webApp = (name: string) =>
+    Object.values(scenario(name).template.findResources("AWS::Amplify::App"))[0] as {
+      Properties: Record<string, unknown>;
+    };
+  const domains = (name: string) =>
+    scenario(name).template.findResources("AWS::Amplify::Domain") as Record<
+      string,
+      { Properties: Record<string, unknown>; DependsOn?: string[] }
+    >;
+
+  it("lists a domain's hosts and builds path-keeping 301s from each legacy host", () => {
+    expect(domainHosts({ domainName: "example.com", subDomains: ["", "www"] })).toEqual([
+      "example.com",
+      "www.example.com",
+    ]);
+    expect(legacyRedirects({ domainName: "old.example", subDomains: [""] }, "app.example.com")).toEqual([
+      { source: "https://old.example/<*>", target: "https://app.example.com/<*>", status: "301" },
+    ]);
+  });
+
+  it("redirects every legacy host to the custom domain's first host", () => {
+    expect(webApp("webLegacy").Properties.CustomRules).toEqual([
+      { Source: "https://old.example/<*>", Target: "https://app.example.com/<*>", Status: "301" },
+      { Source: "https://www.old.example/<*>", Target: "https://app.example.com/<*>", Status: "301" },
+    ]);
+    expect(webApp("webDomain").Properties).not.toHaveProperty("CustomRules");
+  });
+
+  it("adds a second association, after the branch and the custom domain", () => {
+    const resources = domains("webLegacy");
+    expect(Object.keys(resources).sort()).toEqual(["Domain", "LegacyDomain"]);
+    expect(resources.LegacyDomain?.Properties).toMatchObject({
+      DomainName: "old.example",
+      EnableAutoSubDomain: false,
+      SubDomainSettings: [
+        { Prefix: "", BranchName: "main" },
+        { Prefix: "www", BranchName: "main" },
+      ],
+    });
+    expect(resources.LegacyDomain?.DependsOn).toEqual(expect.arrayContaining(["Branch", "Domain"]));
+  });
+
+  it("needs a custom domain, a valid name and a name other than the custom domain's", () => {
+    expect(scenario("badLegacyNoCustom").error).toContain("legacyDomain needs customDomain");
+    expect(scenario("badLegacyName").error).toContain("legacyDomain.domainName must be a lowercase domain");
+    expect(scenario("badLegacySame").error).toContain("must differ from customDomain.domainName");
+  });
+});
+
 describe("cdk.json custom domain", () => {
   // gceaventures.com and www belong to the g26work-site app; the dashboard has its own subdomain as a separate association
   // (docs/deployment.md, "Custom domain").
   it("is flakehunter.gceaventures.com alone, served at its own root", () => {
     const context = JSON.parse(readFileSync(path.join(infraRoot, "cdk.json"), "utf8")).context;
     expect(context.customDomain).toEqual({ domainName: "flakehunter.gceaventures.com", subDomains: [""] });
+    expect(context.legacyDomain).toEqual({ domainName: "flakehunter.g26work.com", subDomains: [""] });
   });
 });
 

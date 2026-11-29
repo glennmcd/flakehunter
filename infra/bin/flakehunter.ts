@@ -42,6 +42,9 @@ const api = new ApiStack(app, "FlakeHunterApi", {
 // delete the domain association). A -c override arrives as a JSON string.
 const rawDomain = app.node.tryGetContext("customDomain");
 const customDomain = typeof rawDomain === "string" ? JSON.parse(rawDomain) : rawDomain;
+// Optional, same shape: an older domain whose hosts 301 to the custom domain.
+const rawLegacy = app.node.tryGetContext("legacyDomain");
+const legacyDomain = typeof rawLegacy === "string" ? JSON.parse(rawLegacy) : rawLegacy;
 
 // The dashboard on Amplify Hosting. Deploy with its read token, optionally a site password (omit it for an open site)
 // and, to build from GitHub, the repository:
@@ -55,4 +58,5 @@ new WebStack(app, "FlakeHunterWeb", {
   githubTokenSecretName: app.node.tryGetContext("githubTokenSecretName"),
   branch: app.node.tryGetContext("branch"),
   customDomain,
+  legacyDomain,
 });

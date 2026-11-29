@@ -431,6 +431,13 @@ deletes the association. `gceaventures.com` and `www` belong to the project page
 `gceaventures.com` hosted zone lives, so Amplify writes the certificate and DNS records itself. Deploy only after that
 zone exists and the domain's name servers point at it, or the domain association times out waiting for its CNAME
 records. The old `flakehunter.g26work.com` address becomes a 301 redirect to the new one.
+
+**The redirect from g26work.com.** `legacyDomain` in `cdk.json` (same shape as `customDomain`) adds a second
+association, `flakehunter.g26work.com`, and a 301 rule per host that sends every path to the same path on the first
+`customDomain` host. Amplify answers the redirect before the request reaches the dashboard or its password gate. The
+`g26work.com` hosted zone must be in g26work2, with the registration's name servers pointing at it, before you deploy.
+Remove the key to drop the association.
+
 The commands in this runbook use the `g26work2` profile; the notes below on the earlier g26work.com setup are kept for
 reference.
 
