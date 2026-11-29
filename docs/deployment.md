@@ -227,15 +227,15 @@ GitHub repository, go to "Deploying from a new clone or repository" after step 8
 - **Tools.** `bun install` at the repo root (the CDK CLI is installed by it; without it every `cdk` command fails with
   "Cannot find module"); Node 22 or newer (the CDK app runs under Node); the AWS CLI signed in:
   ```bash
-  aws login --region us-east-2 --profile g26work
-  aws sts get-caller-identity --profile g26work     # shows the project and role
+  aws login --region us-east-2 --profile g26work2
+  aws sts get-caller-identity --profile g26work2     # shows the project and role
   ```
   Logins last 12 hours; run `aws login` again when a command says the session expired.
 - **Lambda concurrency quota.** A new account may have a total of 10 concurrent executions, which leaves no room to
   reserve any for this function (AWS needs 10 unreserved). Check, and only pass `-c reservedConcurrency=N` if the
   quota is comfortably above 10:
   ```bash
-  aws lambda get-account-settings --profile g26work --region us-east-2 --query 'AccountLimit.ConcurrentExecutions'
+  aws lambda get-account-settings --profile g26work2 --region us-east-2 --query 'AccountLimit.ConcurrentExecutions'
   ```
 
 ## 1. Demo database (Neon)
@@ -277,7 +277,7 @@ stack grants it read access to exactly these four and never creates them, so no 
 
 ```bash
 export API_TOKEN="$(openssl rand -hex 32)"            # the dashboard's read token; keep it for steps 6 and 8
-put() { MSYS_NO_PATHCONV=1 aws ssm put-parameter --profile g26work --region us-east-2 --type SecureString \
+put() { MSYS_NO_PATHCONV=1 aws ssm put-parameter --profile g26work2 --region us-east-2 --type SecureString \
           --overwrite --name "/flakehunter/demo/$1" --value "$2" --query Version --output text; }
 put DATABASE_URL "$POOLED_DATABASE_URL"
 put API_TOKEN "$API_TOKEN"
@@ -291,7 +291,7 @@ rejects it with "Parameter name must be a fully qualified name". It is not neede
 To see what was stored (names only, nothing decrypted):
 
 ```bash
-MSYS_NO_PATHCONV=1 aws ssm get-parameters-by-path --path /flakehunter/demo/ --profile g26work \
+MSYS_NO_PATHCONV=1 aws ssm get-parameters-by-path --path /flakehunter/demo/ --profile g26work2 \
   --region us-east-2 --query "Parameters[].Name"
 ```
 
@@ -307,7 +307,7 @@ in Secrets Manager (CloudFormation resolves it at deploy time; it never appears 
 1. GitHub, Settings, Developer settings, Personal access tokens (classic), with the `repo` and `admin:repo_hook`
    scopes. Check Amplify's current documentation for the scopes it asks for, since they have changed before.
 2. ```bash
-   aws secretsmanager create-secret --profile g26work --region us-east-2 \
+   aws secretsmanager create-secret --profile g26work2 --region us-east-2 \
      --name flakehunter/github-token --secret-string "$GITHUB_TOKEN"
    ```
 
@@ -316,7 +316,7 @@ Skip this step to create the Amplify app unconnected and attach the repository i
 ## 5. Bootstrap CDK (once per account and Region)
 
 ```bash
-bun run --cwd infra cdk bootstrap --profile g26work aws://<account-id>/us-east-2
+bun run --cwd infra cdk bootstrap --profile g26work2 aws://<account-id>/us-east-2
 ```
 
 This creates the staging bucket and roles CDK uses. Use the account id from `sts get-caller-identity`.
@@ -333,8 +333,8 @@ every later deploy sees the same context (a deploy without `alertEmail` would de
 Then look before you leap:
 
 ```bash
-bun run --cwd infra cdk diff FlakeHunterApi --profile g26work
-bun run --cwd infra cdk deploy FlakeHunterApi --profile g26work
+bun run --cwd infra cdk diff FlakeHunterApi --profile g26work2
+bun run --cwd infra cdk deploy FlakeHunterApi --profile g26work2
 ```
 
 Add `-c reservedConcurrency=N` if step 0 showed room (10 suits the default throttle). If you skipped it, add it later by
@@ -356,13 +356,13 @@ If it returns a 500, read the function's log; "Could not load secrets from SSM" 
 The stack gives the log group a generated name (it is not `/aws/lambda/<FunctionName>`), so ask the function for it:
 
 ```bash
-aws lambda get-function-configuration --profile g26work --region us-east-2 --function-name <FunctionName output> --query LoggingConfig.LogGroup --output text
+aws lambda get-function-configuration --profile g26work2 --region us-east-2 --function-name <FunctionName output> --query LoggingConfig.LogGroup --output text
 ```
 
 Then read the last 15 minutes, using that name as `<log group>`:
 
 ```bash
-aws logs tail --profile g26work --region us-east-2 <log group> --since 15m
+aws logs tail --profile g26work2 --region us-east-2 <log group> --since 15m
 ```
 
 ## 7. Seed the demo history
@@ -378,7 +378,7 @@ already present.
 ## 8. Deploy the dashboard
 
 ```bash
-bun run --cwd infra cdk deploy FlakeHunterWeb --profile g26work \
+bun run --cwd infra cdk deploy FlakeHunterWeb --profile g26work2 \
   --parameters FlakeHunterWeb:ApiToken="$API_TOKEN" \
   --parameters FlakeHunterWeb:SitePassword='choose-a-password-of-8-or-more-characters' \
   -c repository=https://github.com/<owner>/<repo> -c githubTokenSecretName=flakehunter/github-token
@@ -393,7 +393,7 @@ change on its next build. Both secrets may use only letters, digits and `! % * +
 change the value, so the deploy refuses them. The first build normally starts by itself; if the Amplify console shows none:
 
 ```bash
-aws amplify start-job --profile g26work --region us-east-2 --job-type RELEASE \
+aws amplify start-job --profile g26work2 --region us-east-2 --job-type RELEASE \
   --app-id <AmplifyAppId output> --branch-name main
 ```
 
@@ -437,7 +437,9 @@ association, `flakehunter.g26work.com`, and a 301 rule per host that sends every
 `customDomain` host. Amplify answers the redirect before the request reaches the dashboard or its password gate. The
 `g26work.com` hosted zone must be in g26work2, with the registration's name servers pointing at it, before you deploy.
 Remove the key to drop the association.
-The sections below still describe the earlier g26work.com setup and are kept for reference.
+
+The commands in this runbook use the `g26work2` profile; the notes below on the earlier g26work.com setup are kept for
+reference.
 
 **The cutover from the shared domain (one-off, kept for reference).** The dashboard used to serve `g26work.com`,
 `www.g26work.com` and `flakehunter.g26work.com`. An Amplify domain belongs to one app, and the domain name cannot
@@ -449,8 +451,8 @@ change in place, so the move took two FlakeHunter deploys with the site's deploy
    right after the deploy:
 
    ```bash
-   aws amplify delete-domain-association --profile g26work --region us-east-2 --app-id <AmplifyAppId output> --domain-name g26work.com
-   aws amplify list-domain-associations --profile g26work --region us-east-2 --app-id <AmplifyAppId output> --query "domainAssociations[].domainName"
+   aws amplify delete-domain-association --profile g26work2 --region us-east-2 --app-id <AmplifyAppId output> --domain-name g26work.com
+   aws amplify list-domain-associations --profile g26work2 --region us-east-2 --app-id <AmplifyAppId output> --query "domainAssociations[].domainName"
    ```
 
    The second command must answer `[]` before you go on. The dashboard stays on its `amplifyapp.com` URL;
@@ -461,7 +463,7 @@ change in place, so the move took two FlakeHunter deploys with the site's deploy
    `AVAILABLE` (15 to 30 minutes; Amplify writes the DNS record and issues the certificate):
 
    ```bash
-   aws amplify get-domain-association --profile g26work --region us-east-2 --app-id <AmplifyAppId output> --domain-name flakehunter.g26work.com --query domainAssociation.domainStatus --output text
+   aws amplify get-domain-association --profile g26work2 --region us-east-2 --app-id <AmplifyAppId output> --domain-name flakehunter.g26work.com --query domainAssociation.domainStatus --output text
    ```
 
 Do not collapse steps 1 and 3 into one deploy: CloudFormation would create the new association while the old one
@@ -487,14 +489,14 @@ fails. `cdk import` adopts it without touching it; the site stays up. It reuses 
 `~/.cdk.json` from step 8): it refuses if anything other than the new `Domain` differs from the deployed template.
 
 ```bash
-bun run --cwd infra cdk diff FlakeHunterWeb --profile g26work     # only "[+] AWS::Amplify::Domain Domain"
-bun run --cwd infra cdk import FlakeHunterWeb --profile g26work \
+bun run --cwd infra cdk diff FlakeHunterWeb --profile g26work2     # only "[+] AWS::Amplify::Domain Domain"
+bun run --cwd infra cdk import FlakeHunterWeb --profile g26work2 \
   --resource-mapping-inline '{"Domain":{"Arn":"arn:aws:amplify:us-east-2:<account>:apps/<app-id>/domains/g26work.com"}}'
-bun run --cwd infra cdk diff FlakeHunterWeb --profile g26work     # no differences
+bun run --cwd infra cdk diff FlakeHunterWeb --profile g26work2     # no differences
 ```
 
 The ARN is `domainAssociationArn` from
-`aws amplify get-domain-association --profile g26work --region us-east-2 --app-id <app-id> --domain-name g26work.com`.
+`aws amplify get-domain-association --profile g26work2 --region us-east-2 --app-id <app-id> --domain-name g26work.com`.
 If the import is refused, nothing has changed; fix what the error names and run it again. A fresh stack with no
 console association needs none of this: the step 8 deploy creates the association.
 
@@ -538,11 +540,11 @@ bun run synth:infra
 
 ### B. Update the API stack
 
-Sign in again if the session expired (`aws login --region us-east-2 --profile g26work`), then see what would
+Sign in again if the session expired (`aws login --region us-east-2 --profile g26work2`), then see what would
 change:
 
 ```bash
-bun run --cwd infra cdk diff --profile g26work
+bun run --cwd infra cdk diff --profile g26work2
 ```
 
 Read it before you deploy anything:
@@ -560,7 +562,7 @@ Read it before you deploy anything:
 If the `FlakeHunterApi` part of the diff is empty, there is nothing to deploy. Otherwise:
 
 ```bash
-bun run --cwd infra cdk deploy FlakeHunterApi --profile g26work
+bun run --cwd infra cdk deploy FlakeHunterApi --profile g26work2
 ```
 
 Then repeat the checks at the end of step 6 (`/health`, a 401 without the token, the demo repository with it). If an
@@ -591,14 +593,14 @@ with `repo` and `admin:repo_hook` covers every repository you own, but a fine-gr
 repositories and needs the new one added. Then:
 
 ```bash
-bun run --cwd infra cdk destroy FlakeHunterWeb --profile g26work
+bun run --cwd infra cdk destroy FlakeHunterWeb --profile g26work2
 ```
 
 Deploy it again with the command from step 8 (the same two `--parameters`, and `-c repository=` set to the new
 repository's URL, which is already in `~/.cdk.json` if you added the `-c` flags there):
 
 ```bash
-bun run --cwd infra cdk deploy FlakeHunterWeb --profile g26work \
+bun run --cwd infra cdk deploy FlakeHunterWeb --profile g26work2 \
   --parameters FlakeHunterWeb:ApiToken="$API_TOKEN" \
   --parameters FlakeHunterWeb:SitePassword='<the site password>' \
   -c repository=https://github.com/<owner>/<repo> -c githubTokenSecretName=flakehunter/github-token
@@ -612,7 +614,7 @@ Verify, as in step 8, and confirm the webhook now exists on the new repository (
 starts a build:
 
 ```bash
-aws amplify list-jobs --profile g26work --region us-east-2 --app-id <AmplifyAppId output> --branch-name main --max-results 3
+aws amplify list-jobs --profile g26work2 --region us-east-2 --app-id <AmplifyAppId output> --branch-name main --max-results 3
 ```
 
 Last, look at the old repository's webhooks and delete any Amplify one that is left:
@@ -634,13 +636,13 @@ which re-read the secrets (any configuration change does this). First look up th
 `FunctionName` output of the `FlakeHunterApi` stack:
 
 ```bash
-aws cloudformation describe-stacks --profile g26work --region us-east-2 --stack-name FlakeHunterApi --query "Stacks[0].Outputs[?OutputKey=='FunctionName'].OutputValue" --output text
+aws cloudformation describe-stacks --profile g26work2 --region us-east-2 --stack-name FlakeHunterApi --query "Stacks[0].Outputs[?OutputKey=='FunctionName'].OutputValue" --output text
 ```
 
 Then use it as `<FunctionName output>`:
 
 ```bash
-aws lambda update-function-configuration --profile g26work --region us-east-2 \
+aws lambda update-function-configuration --profile g26work2 --region us-east-2 \
   --function-name <FunctionName output> --description "secrets rotated $(date -u +%FT%TZ)"
 ```
 
@@ -679,11 +681,11 @@ first entry (spoofable) nor the last (an AWS hop) is the client. The dashboard's
 list the groups if you need to find it:
 
 ```bash
-MSYS_NO_PATHCONV=1 aws logs describe-log-groups --profile g26work --region us-east-2 --log-group-name-prefix /aws/amplify --query "logGroups[].logGroupName"
+MSYS_NO_PATHCONV=1 aws logs describe-log-groups --profile g26work2 --region us-east-2 --log-group-name-prefix /aws/amplify --query "logGroups[].logGroupName"
 ```
 
 ```bash
-MSYS_NO_PATHCONV=1 aws logs filter-log-events --profile g26work --region us-east-2 --log-group-name <log group> --filter-pattern '"site_login" "failure"' --start-time $(( ($(date +%s) - 3600) * 1000 ))
+MSYS_NO_PATHCONV=1 aws logs filter-log-events --profile g26work2 --region us-east-2 --log-group-name <log group> --filter-pattern '"site_login" "failure"' --start-time $(( ($(date +%s) - 3600) * 1000 ))
 ```
 
 Drop `"failure"` from the pattern to see successes too. Repeated failures from one address are someone guessing the password.
@@ -695,12 +697,12 @@ stack has not been deployed with it yet. After the step 8 deploy, start a new bu
 load a page:
 
 ```bash
-aws amplify start-job --profile g26work --region us-east-2 --app-id <AmplifyAppId output> --branch-name main --job-type RELEASE
+aws amplify start-job --profile g26work2 --region us-east-2 --app-id <AmplifyAppId output> --branch-name main --job-type RELEASE
 ```
 
 The group also shows in the Amplify console under the app's **Monitoring**, then **Hosting compute logs**.
 
-**Tear down.** `bun run --cwd infra cdk destroy FlakeHunterWeb FlakeHunterApi --profile g26work`, then delete what
+**Tear down.** `bun run --cwd infra cdk destroy FlakeHunterWeb FlakeHunterApi --profile g26work2`, then delete what
 the stacks never owned: the four parameters under `/flakehunter/demo/`, the `flakehunter/github-token` secret, and
 the Neon branch. The budget is removed with the stack.
 
@@ -784,19 +786,19 @@ then restore it when it is over. First look up the function name, which is the `
 `FlakeHunterApi` stack:
 
 ```bash
-aws cloudformation describe-stacks --profile g26work --region us-east-2 --stack-name FlakeHunterApi --query "Stacks[0].Outputs[?OutputKey=='FunctionName'].OutputValue" --output text
+aws cloudformation describe-stacks --profile g26work2 --region us-east-2 --stack-name FlakeHunterApi --query "Stacks[0].Outputs[?OutputKey=='FunctionName'].OutputValue" --output text
 ```
 
 Then use it as `<FunctionName output>`. Stop the API:
 
 ```bash
-aws lambda put-function-concurrency --profile g26work --region us-east-2 --function-name <FunctionName output> --reserved-concurrent-executions 0
+aws lambda put-function-concurrency --profile g26work2 --region us-east-2 --function-name <FunctionName output> --reserved-concurrent-executions 0
 ```
 
 Restore it when the flood is over:
 
 ```bash
-aws lambda delete-function-concurrency --profile g26work --region us-east-2 --function-name <FunctionName output>
+aws lambda delete-function-concurrency --profile g26work2 --region us-east-2 --function-name <FunctionName output>
 ```
 
 (The delete command restores normal unreserved behaviour. Setting the concurrency to 0 can fail on accounts whose
