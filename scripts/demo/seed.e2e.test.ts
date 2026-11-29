@@ -147,7 +147,9 @@ describe("seeding the demo through the real ingestion path", () => {
       const times = (history.json().data as { createdAt: string }[]).map((d) => new Date(d.createdAt).getTime());
       expect(times.length).toBeGreaterThan(60);
       expect(times).toEqual([...times].sort((a, b) => b - a));
-      expect(times[0] as number).toBeGreaterThan(now.getTime() - 2 * DAY);
+      // Four days, not two: the generator makes almost no commits on weekends, so on a Sunday or Monday the newest
+      // run can be Friday's, and a two-day bound failed then.
+      expect(times[0] as number).toBeGreaterThan(now.getTime() - 4 * DAY);
       expect(times.at(-1) as number).toBeLessThan(now.getTime() - 25 * DAY);
 
       // Seeding again changes nothing: every upload is a duplicate and the totals are identical.
