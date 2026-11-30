@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.9.0](https://github.com/glennmcd/flakehunter/compare/v0.8.0...v0.9.0) (2026-11-30)
+
+
+### Features
+
+* redirect flakehunter.g26work.com to flakehunter.gceaventures.com ([#43](https://github.com/glennmcd/flakehunter/issues/43)) ([8c4a125](https://github.com/glennmcd/flakehunter/commit/8c4a125ba4f554cda7c63457e99f06050def12b2))
+
+
+### Bug Fixes
+
+* redirect flakehunter.g26work.com with a host-only rule ([#45](https://github.com/glennmcd/flakehunter/issues/45)) ([109429d](https://github.com/glennmcd/flakehunter/commit/109429d5cf7efb1ad977f67d210251ef19edf213))
+
 ## [0.8.0](https://github.com/glennmcd/flakehunter/compare/v0.7.0...v0.8.0) (2026-11-29)
 
 
