@@ -569,14 +569,14 @@ describe("WebStack legacy domain", () => {
       "www.example.com",
     ]);
     expect(legacyRedirects({ domainName: "old.example", subDomains: [""] }, "app.example.com")).toEqual([
-      { source: "https://old.example/<*>", target: "https://app.example.com/<*>", status: "301" },
+      { source: "https://old.example", target: "https://app.example.com", status: "301" },
     ]);
   });
 
   it("redirects every legacy host to the custom domain's first host", () => {
     expect(webApp("webLegacy").Properties.CustomRules).toEqual([
-      { Source: "https://old.example/<*>", Target: "https://app.example.com/<*>", Status: "301" },
-      { Source: "https://www.old.example/<*>", Target: "https://app.example.com/<*>", Status: "301" },
+      { Source: "https://old.example", Target: "https://app.example.com", Status: "301" },
+      { Source: "https://www.old.example", Target: "https://app.example.com", Status: "301" },
     ]);
     expect(webApp("webDomain").Properties).not.toHaveProperty("CustomRules");
   });
