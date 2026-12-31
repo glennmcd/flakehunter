@@ -18,7 +18,7 @@ runs commands that change the AWS account; a runbook gives the exact commands.
 - Rate-limit uploads with a DynamoDB counter, which works across Lambda instances, unlike an in-memory one.
 
 **Infrastructure (`infra/`, AWS CDK in TypeScript, us-east-2)**
-- API stack: Lambda (Node 22, arm64) behind an API Gateway HTTP API on the `$default` stage, the rate-limit table,
+- API stack: Lambda (Node 24, arm64) behind an API Gateway HTTP API on the `$default` stage, the rate-limit table,
   least-privilege IAM and a cost budget.
 - Web stack: Amplify Hosting for the Next.js dashboard, built from the GitHub repo.
 

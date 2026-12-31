@@ -9,7 +9,7 @@ const repoRoot = path.resolve(infraRoot, "..");
 export const DEFAULT_BUNDLE_DIR = path.join(infraRoot, "dist", "api");
 
 /**
- * Bundles the API's Lambda entry point (apps/api/src/lambda.ts) into one ES module for the Node 22 Lambda runtime.
+ * Bundles the API's Lambda entry point (apps/api/src/lambda.ts) into one ES module for the Node 24 Lambda runtime.
  * CDK's own NodejsFunction bundler is not used: it shells out to the package manager, which does not work with Bun on
  * Windows, and building the bundle here keeps it testable on its own (see test/bundle.test.ts).
  */
@@ -23,10 +23,10 @@ export async function bundleApi(outDir: string = DEFAULT_BUNDLE_DIR): Promise<st
     outfile,
     bundle: true,
     platform: "node",
-    target: "node22",
+    target: "node24",
     format: "esm",
     sourcemap: true,
-    // The Node 22 Lambda runtime ships the AWS SDK v3, so it stays out of the bundle.
+    // The Node 24 Lambda runtime ships the AWS SDK v3, so it stays out of the bundle.
     external: ["@aws-sdk/*"],
     // Some bundled CommonJS dependencies (fastify, pino) call require(); give the ESM bundle one.
     banner: {
