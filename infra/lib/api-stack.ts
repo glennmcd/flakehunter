@@ -92,7 +92,7 @@ export class ApiStack extends Stack {
     this.apiFunction = new LambdaFunction(this, "ApiFunction", {
       code: Code.fromAsset(props.codePath ?? DEFAULT_CODE_PATH),
       handler: "index.handler",
-      runtime: Runtime.NODEJS_22_X,
+      runtime: Runtime.NODEJS_24_X,
       architecture: Architecture.ARM_64,
       memorySize: 1024,
       // API Gateway gives an integration at most 29 seconds, so a longer Lambda timeout could never be used.
@@ -191,7 +191,7 @@ export class ApiStack extends Stack {
     const stopFunction = new LambdaFunction(this, "BudgetStopFunction", {
       code: Code.fromAsset(BUDGET_STOP_CODE_PATH),
       handler: "index.handler",
-      runtime: Runtime.NODEJS_22_X,
+      runtime: Runtime.NODEJS_24_X,
       architecture: Architecture.ARM_64,
       memorySize: 128,
       timeout: Duration.seconds(30),

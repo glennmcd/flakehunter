@@ -102,13 +102,13 @@ function statements(template: Template): Statement[] {
 
 const apiFunction = (name: string) =>
   Object.values(scenario(name).template.findResources("AWS::Lambda::Function")).find(
-    (resource) => (resource as { Properties: { Runtime?: string } }).Properties.Runtime === "nodejs22.x",
+    (resource) => (resource as { Properties: { Runtime?: string } }).Properties.Runtime === "nodejs24.x",
   ) as { Properties: Record<string, unknown> } | undefined;
 
 describe("ApiStack Lambda function", () => {
-  it("runs the handler on Node 22 arm64 within API Gateway's time limit, with the rate limit and secret locations", () => {
+  it("runs the handler on Node 24 arm64 within API Gateway's time limit, with the rate limit and secret locations", () => {
     scenario("defaults").template.hasResourceProperties("AWS::Lambda::Function", {
-      Runtime: "nodejs22.x",
+      Runtime: "nodejs24.x",
       Architectures: ["arm64"],
       MemorySize: 1024,
       Timeout: 29,
